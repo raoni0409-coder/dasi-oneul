@@ -108,7 +108,12 @@ mark{background:var(--blk);color:var(--onblk);padding:0 2px;border-radius:2px}
 const KEY='dasi.v1';
 let mem=null;
 const load=()=>{try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return mem}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(e){mem=entries}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(entries));return JSON.parse(localStorage.getItem(KEY)).length===entries.length}catch(e){mem=entries;return false}};
+/* 쓰던 일기는 한 글자마다 임시 저장해 둬요 (앱이 꺼져도 이어 쓰기) */
+const DKEY='dasi.draft';
+const saveDraft=()=>{try{localStorage.setItem(DKEY,JSON.stringify({draft,step}))}catch(e){}};
+const clearDraft=()=>{try{localStorage.removeItem(DKEY)}catch(e){}};
+const loadDraft=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY));return d&&d.draft&&(d.draft.raw||'').trim()?d:null}catch(e){return null}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -278,17 +283,18 @@ function render(){
  if(locked){app.innerHTML=lock();return}
  const tabbed=['home','rec','set'].includes(view);
  app.innerHTML=({home,write,rec,detail,calm,set:settings})[view]()+(tabbed?tabs():'');
- if(view==='write'&&step===2)initPaper();
+ if(view==='write'){saveDraft();if(step===2)initPaper()}
  if(view==='calm'){const b=document.getElementById('br');let on=false;const tick=()=>{on=!on;b.classList.toggle('in',on);b.textContent=on?'들이쉬고':'내쉬고'};tick();br=setInterval(tick,4500)}
  if(view==='set'){const f=document.getElementById('fileIn');f.onchange=()=>{const file=f.files[0];if(!file)return;file.text().then(merge).catch(()=>toast('파일을 못 읽었어'));f.value=''}}
  if(view==='rec'){const qi=document.getElementById('q');qi.oninput=()=>{q=qi.value.trim();const p=qi.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)}}
 }
-function keep(){const r=document.getElementById('raw'),re=document.getElementById('re'),en=document.getElementById('end');if(r)draft.raw=r.value;if(re)draft.re=re.value;if(en)draft.end=en.value}
+function keep(){if(!draft)return;const r=document.getElementById('raw'),re=document.getElementById('re'),en=document.getElementById('end');if(r)draft.raw=r.value;if(re)draft.re=re.value;if(en)draft.end=en.value}
+document.addEventListener('input',()=>{if(view==='write'&&!locked){keep();saveDraft()}});
 
 function initPaper(){
  const p=document.getElementById('paper'),cov=new Set(draft.cov);
  const total=[...draft.raw].filter(c=>c.trim()).length||1;
- const upd=()=>{const n=[...cov].filter(i=>(draft.raw[i]||'').trim()).length;const r=Math.round(n/total*100);document.getElementById('pg').style.width=r+'%';document.getElementById('pt').textContent=r+'% 덮음';draft.cov=[...cov]};
+ const upd=()=>{const n=[...cov].filter(i=>(draft.raw[i]||'').trim()).length;const r=Math.round(n/total*100);document.getElementById('pg').style.width=r+'%';document.getElementById('pt').textContent=r+'% 덮음';draft.cov=[...cov];saveDraft()};
  let mode=null;
  const hit=(x,y)=>{const el=document.elementFromPoint(x,y);if(!el||el.parentNode!==p)return;const i=[...p.children].indexOf(el);if(mode===null)mode=!cov.has(i);mode?cov.add(i):cov.delete(i);el.classList.toggle('c',mode);upd()};
  p.onpointerdown=e=>{mode=null;p.setPointerCapture(e.pointerId);hit(e.clientX,e.clientY)};
@@ -309,13 +315,13 @@ document.addEventListener('click',e=>{
  if(d.open){openId=d.open;showRaw=false;delArm=false;view='detail';render();scrollTo(0,0);return}
  if(d.mood){keep();const i=+d.mood;draft.mood=draft.mood===i?null:i;render();return}
  const a=d.act;if(!a)return;
- if(a==='cancel'||a==='home'){view='home';render()}
+ if(a==='cancel'||a==='home'){if(view==='write'){draft=null;clearDraft()}view='home';render()}
  else if(a==='prev'){keep();step--;render()}
  else if(a==='to2'){keep();if(!draft.raw.trim()){toast('한 줄이라도 적어 봐');return}draft.cov=draft.cov.filter(i=>i<draft.raw.length);step=2;render();scrollTo(0,0)}
  else if(a==='all'||a==='none'){draft.cov=a==='all'?[...draft.raw].map((_,i)=>i):[];render()}
  else if(a==='to3'){step=3;render();scrollTo(0,0)}
  else if(a==='guide'){const g=document.getElementById('guide');g.hidden=!g.hidden}
- else if(a==='save'){keep();entries.push({id:'e'+Date.now(),date:ymd(new Date()),ts:Date.now(),...draft});save();view='rec';month=new Date(today.getFullYear(),today.getMonth(),1);sel=null;render();scrollTo(0,0);toast('오늘의 기록을 저장했어')}
+ else if(a==='save'){keep();const now=new Date();entries.push({id:'e'+Date.now(),date:ymd(now),ts:Date.now(),...draft});const ok=save();draft=null;clearDraft();view='rec';month=new Date(now.getFullYear(),now.getMonth(),1);sel=null;render();scrollTo(0,0);toast(ok?'오늘의 기록을 저장했어':'저장이 안 됐어! 개인정보 보호 모드인지 확인해 줘')}
  else if(a==='back'){view='rec';render()}
  else if(a==='raw'){showRaw=!showRaw;render()}
  else if(a==='del'){if(!delArm){delArm=true;render();return}entries=entries.filter(x=>x.id!==openId);save();view='rec';render();toast('지웠어')}
@@ -330,8 +336,11 @@ document.addEventListener('click',e=>{
  else if(a==='forgot'){if(!resetArm){resetArm=true;render();return}entries=[];save();setPin(null);locked=false;resetArm=false;view='home';render();toast('처음부터 다시 시작해')}
  else if(a==='clr'){entries=entries.filter(x=>!x.sample);save();render();toast('예시를 지웠어')}
 });
+{const d=loadDraft();if(d){draft=d.draft;step=d.step||1;view='write'}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&getPin()&&!locked){locked=true;pinMode='unlock';pinBuf='';pinMsg='';resetArm=false;render()}});
+const stash=()=>{if(view==='write'&&!locked){keep();saveDraft()}};
+addEventListener('pagehide',stash);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stash();if(document.hidden&&getPin()&&!locked){locked=true;pinMode='unlock';pinBuf='';pinMsg='';resetArm=false;render()}});
 /* 홈 화면 아이콘: 흰 바탕에 연두 클로버 */
 try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,180,180);x.fillStyle='#8fcf86';[[66,66],[114,66],[66,114],[114,114]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,30,0,7);x.fill()});x.strokeStyle='#8fcf86';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(90,90);x.quadraticCurveTo(104,128,134,160);x.stroke();const u=c.toDataURL('image/png');['apple-touch-icon','icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.href=u;document.head.appendChild(l)})}catch(_){}
 render();
