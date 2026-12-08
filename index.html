@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="다시, 오늘">
+<meta name="theme-color" content="#ffffff">
+<title>다시, 오늘</title>
+<meta name="claude:search" content="A private three-step journaling web app: write honestly, swipe to black out the parts you don't want to see, then rewrite the day in a kinder light. Includes a monthly calendar of written days, search, a breathing page and backup. Minimal black-and-white mobile design with a tiny pale pink accent.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 조용하고 다정한 반말, 여백 많이
+   IDEA: 검은 펜으로 줄 그어 지우는 종이 일기장
+   PICTURE: 까맣게 덮이는 글줄 + 검은 동그라미 달력
+   COLOUR and TYPE: 흰 바탕, 먹색, 연회색 카드, 연두는 클로버·오늘·선택한 기분에만 / Pretendard 하나로 통일, 제목 옆 연두 클로버
+   LAYOUT: 한 칼럼 모바일, 하단 탭 3개 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#8a8a8a,#9a9a9a);--card:light-dark(#f4f4f4,#1d1d1d);--line:light-dark(#e9e9e9,#2a2a2a);--blk:light-dark(#111,#f2f2f2);--onblk:light-dark(#fff,#111);--pk:#d6efcf;--pk2:#8fcf86}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+#app{max-width:520px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 110px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+h1{font-size:34px;line-height:1.15;margin:24px 0 10px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--mut);margin:0 0 22px}
+.logo{font-weight:700;font-size:38px;letter-spacing:-.02em;line-height:1.2;margin:30px 0 14px;display:flex;align-items:flex-start;gap:6px}
+.logo svg{flex:none;width:18px;height:18px;color:var(--pk2);margin-top:4px}
+.sub.big{font-size:16px;line-height:1.75}
+.lab{font-size:14px;color:var(--mut);margin:24px 4px 8px}
+.list{background:var(--card);border-radius:18px;overflow:hidden}
+.row{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:18px;cursor:pointer}
+.row+.row{border-top:1px solid var(--line)}
+.ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--blk);color:var(--onblk);display:grid;place-items:center}
+.ic.lt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.row b{display:block;font-size:17px}.row small{color:var(--mut);font-size:14px;line-height:1.4;display:block}
+.row .chev{margin-left:auto;color:var(--mut)}
+.btn{display:block;width:100%;min-height:54px;border-radius:14px;border:0;background:var(--blk);color:var(--onblk);font-weight:600;font-size:17px;cursor:pointer;margin-top:10px}
+.btn.gh{background:var(--card);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.top button{background:none;border:0;font-size:16px;padding:8px 0;cursor:pointer;color:var(--ink)}
+.top .st{font-weight:700}
+.steps{display:flex;gap:6px}.steps i{width:22px;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--blk)}
+textarea,input[type=text],input[type=search]{width:100%;border:0;border-radius:16px;background:var(--card);padding:18px;font-size:17px;line-height:1.7;outline:none}
+textarea{min-height:240px;resize:none}
+textarea:focus,input:focus{box-shadow:0 0 0 2px var(--blk) inset}
+.sample{font-size:13px;color:var(--mut);margin:6px 4px}
+</style>
+<div id="app"></div>
+
+<style>
+.paper{background:var(--card);border-radius:18px;padding:22px 20px;min-height:220px;font-size:19px;line-height:2.1;touch-action:none;user-select:none;-webkit-user-select:none;white-space:pre-wrap;word-break:break-all}
+.paper span{border-radius:3px;transition:background .12s}
+.paper span.c,.ink span.c{background:var(--blk);color:transparent}
+.bar{display:flex;align-items:center;gap:12px;margin:14px 2px;font-size:14px;color:var(--mut)}
+.bar div{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar div i{display:block;height:100%;background:var(--blk);transition:width .2s}
+.ink{background:var(--card);border-radius:16px;padding:16px 18px;white-space:pre-wrap;word-break:break-all;line-height:1.9}
+.guide{background:var(--card);border-radius:16px;padding:6px 18px;margin-top:8px}
+.guide p{margin:12px 0;color:var(--mut);font-size:15px}
+.moods{display:flex;justify-content:space-between;background:var(--card);border-radius:18px;padding:14px 10px}
+.moods button{background:none;border:0;display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--mut);cursor:pointer;min-width:52px}
+.moods svg{width:40px;height:40px;border-radius:50%;background:var(--bg)}
+.moods button.on svg{background:var(--pk)}.moods button.on{color:var(--ink)}
+</style>
+
+<style>
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.mhead .m{display:flex;align-items:center;gap:6px;font-size:26px;font-weight:700}
+.mhead .m button{background:none;border:0;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--ink);font-size:18px}
+.rate{width:140px;font-size:13px;color:var(--mut)}.rate div{display:flex;justify-content:space-between}.rate span{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:4px}.rate span i{display:block;height:100%;background:var(--blk);border-radius:3px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 0;text-align:center;margin:18px 0 8px;font-size:15px}
+.cal .w{font-size:13px;color:var(--mut);padding-bottom:6px}
+.cal button{justify-self:center;width:40px;height:40px;border-radius:50%;border:0;background:none;font-weight:600;cursor:pointer;color:var(--ink)}
+.cal button.has{background:var(--blk);color:var(--onblk)}
+.cal button.today{box-shadow:0 0 0 2px var(--pk) }
+.cal button.sel{outline:2px solid var(--blk);outline-offset:2px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-top:12px;text-align:center;cursor:pointer;display:block;width:100%;border:0}
+.card .d{font-size:15px;font-weight:600}.card .wd{font-size:13px;color:var(--mut)}
+.card p{margin:12px 0 0;font-size:15px;line-height:1.75;color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.card .tag{display:inline-block;font-size:12px;color:var(--mut);margin-top:10px}
+mark{background:var(--blk);color:var(--onblk);padding:0 2px;border-radius:2px}
+.empty{color:var(--mut);text-align:center;padding:30px 0;font-size:15px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 calc(env(safe-area-inset-bottom) + 8px)}
+.tabs button{background:none;border:0;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut);min-width:80px;cursor:pointer}
+.tabs button.on{color:var(--ink);font-weight:600}
+.breath{width:200px;height:200px;margin:30px auto;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:18px;font-weight:600;transition:transform 4s ease-in-out}
+.breath.in{transform:scale(1.25);background:var(--pk)}
+.lock{min-height:calc(100dvh - 140px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lock h1{font-size:26px;margin:14px 0 6px}
+.pins{display:flex;gap:16px;margin:26px 0 30px}.pins i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink)}.pins i.f{background:var(--ink)}
+.pins.no{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px}.pad button{height:72px;border-radius:50%;border:0;background:var(--card);font-size:26px;cursor:pointer;color:var(--ink)}
+.pad button.t{background:none;font-size:15px;color:var(--mut)}
+.link{background:none;border:0;color:var(--mut);font-size:14px;margin-top:22px;cursor:pointer;text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--blk);color:var(--onblk);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const KEY='dasi.v1';
+let mem=null;
+const load=()=>{try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return mem}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(entries))}catch(e){mem=entries}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const WD=['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fmt=s=>s.replace(/-/g,'.');
+const MOODS=['많이 힘듦','별로','그저 그럼','괜찮음','좋음'];
+const MOUTH=['M14 27q6-6 12 0','M15 26q5-3 10 0','M15 25h10','M15 24q5 3 10 0','M14 23q6 6 12 0'];
+const face=i=>`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" stroke-opacity=".25"/><circle cx="15" cy="17" r="1.8" fill="currentColor"/><circle cx="25" cy="17" r="1.8" fill="currentColor"/><path d="${MOUTH[i]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const QS=['이 상황에서 내가 잘해낸 부분은 뭐였을까?','다른 쪽에서 보면 어떻게 보일까?','친한 친구가 같은 일을 겪었다면 뭐라고 말해줄까?','이 일이 내 전부를 정하는 걸까?','오늘 겪은 일에서 배울 수 있는 건 뭘까?'];
+const ICON={
+ pen:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M4 12h7M4 17h5M14 19l6-6-2-2-6 6v2z"/></svg>',
+ past:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>',
+ leaf:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l7-7"/></svg>',
+ cal:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ set:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>'};
+const chev='<span class="chev">›</span>';
+
+/* 예시 기록: 저장된 기록이 없을 때만 넣어요 */
+const today=new Date();
+const daysAgo=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return ymd(d)};
+const mk=(n,raw,coverWords,re,end,mood,mode='today')=>{const cov=[];coverWords.forEach(w=>{const i=raw.indexOf(w);if(i>=0)for(let k=i;k<i+w.length;k++)cov.push(k)});return{id:'s'+n,date:daysAgo(n),ts:Date.now()-n*864e5,mode,raw,cov,re,end,mood,sample:true}};
+const SAMPLES=[
+ mk(1,'팀장님이 회의에서 내 기획을 대놓고 무시했다. 진짜 짜증나고 창피했다.',['대놓고 무시했다','진짜 짜증나고 창피했다'],'떨렸는데도 끝까지 내 생각을 말한 내가 멋있다. 덕분에 다음엔 뭘 더 준비하면 좋을지도 알게 됐다. 나 오늘 한 뼘 자랐다!','용기 낸 나, 오늘 정말 잘했어.',4),
+ mk(3,'친구 약속이 또 취소됐다. 나만 이 관계에 신경 쓰는 것 같다.',['나만 이 관계에 신경 쓰는 것 같다'],'뜻밖에 생긴 선물 같은 저녁! 좋아하는 카페에서 책 한 권을 끝까지 읽었다. 나랑 노는 것도 이렇게 즐겁다니.','나와 데이트한 날, 완벽했어.',4),
+ mk(4,'하루 종일 아무것도 못 했다. 한심하다.',['한심하다'],'오늘은 몸이 쉬어 가자고 한 날. 따뜻한 밥 챙겨 먹고 푹 잤다. 충전 완료, 내일은 더 가볍게 움직일 수 있을 거야.','쉬어 가는 것도 잘 사는 거야.',3),
+ mk(7,'예전에 들었던 말이 자꾸 생각난다. 그때 왜 아무 말도 못 했을까.',['왜 아무 말도 못 했을까'],'그때의 나는 그 순간 최선을 다했다. 그 일이 있었기에 지금 나는 내 마음을 말할 줄 아는 사람이 됐다. 그때의 나에게 고맙다.','지금의 나는 충분히 단단해.',4,'past'),
+ mk(9,'버스를 놓쳐서 지각했다. 아침부터 꼬였다.',['아침부터 꼬였다'],'덕분에 아침 운동 제대로 했다! 뛰어가는 길에 본 하늘이 유난히 예뻤고, 그 뒤로는 하루가 술술 풀렸다.','작은 꼬임도 웃으며 넘긴 하루.',4)
+];
+/* 저장된 예시는 최신 예시로 바꿔 끼워요 */
+const DEMO=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const stored=load();
+let entries=!stored?(DEMO?SAMPLES:[]):stored.some(e=>e.sample)?[...stored.filter(e=>!e.sample),...(DEMO?SAMPLES:[])]:stored;
+
+/* PIN: 이 폰에만 저장되는 4자리 가림막 */
+const PKEY='dasi.pin';
+const getPin=()=>{try{return localStorage.getItem(PKEY)}catch(e){return null}};
+const setPin=v=>{try{v?localStorage.setItem(PKEY,v):localStorage.removeItem(PKEY)}catch(e){}};
+const hash=async t=>{t='dasi:'+t;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}};
+let locked=!!getPin(),pinMode='unlock',pinBuf='',pinFirst='',pinMsg='',resetArm=false;
+const hasSample=()=>entries.some(e=>e.sample);
+
+let view='home',draft=null,step=1,month=new Date(today.getFullYear(),today.getMonth(),1),sel=null,q='',openId=null,showRaw=false,delArm=false;
+const app=document.getElementById('app');
+const toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1600)};
+const inked=(raw,cov)=>{const s=new Set(cov);return [...raw].map((ch,i)=>`<span class="${s.has(i)?'c':''}">${esc(ch)}</span>`).join('')};
+const tabs=()=>`<nav class="tabs">${[['home','덮고 쓰기',ICON.pen],['rec','기록',ICON.cal],['set','설정',ICON.set]].map(([k,l,ic])=>`<button data-tab="${k}" class="${view===k?'on':''}">${ic}${l}</button>`).join('')}</nav>`;
+
+function home(){return `
+<h1 class="logo">다시, 오늘<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="8.3" cy="8.3" r="4.6"/><circle cx="15.7" cy="8.3" r="4.6"/><circle cx="8.3" cy="15.7" r="4.6"/><circle cx="15.7" cy="15.7" r="4.6"/><path d="M12 12q2 5 6.5 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></h1>
+<p class="sub big">있었던 일은 바꿀 수 없어도, 그 일을 어떻게 볼지는 내가 정할 수 있어.<br>기분은 오롯이 내 거고, 그 기분이 모여 결국 내 삶의 방향이 될 테니까.</p>
+<div class="lab">새로 쓰기</div>
+<div class="list">
+ <button class="row" data-go="today"><span class="ic">${ICON.pen}</span><span><b>오늘 다시 쓰기</b><small>오늘 있었던 일을 적고, 덮고, 좋은 쪽으로 다시 써</small></span>${chev}</button>
+ <button class="row" data-go="past"><span class="ic">${ICON.past}</span><span><b>지난 기억 다시 쓰기</b><small>오래 마음에 남은 일을 덮고, 지금의 나로 다시 써</small></span>${chev}</button>
+</div>
+<div class="lab">잠깐 쉬어가기</div>
+<div class="list"><button class="row" data-go="calm"><span class="ic lt">${ICON.leaf}</span><span><b>덮은 기억이 또 떠오를 때</b><small>숨 고르기, 지금 여기로 돌아오기</small></span>${chev}</button></div>`}
+
+function write(){
+ const past=draft.mode==='past';
+ const head=`<div class="top"><button data-act="${step===1?'cancel':'prev'}">${step===1?'취소':'‹ 뒤로'}</button><span class="steps">${[1,2,3].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</span><span class="st">${step} / 3</span></div>`;
+ if(step===1)return head+`
+<h1>${past?'어떤 기억이 남아 있어?':'오늘 무슨 일 있었어?'}</h1>
+<p class="sub">마음속 말을 그대로 적어 봐. 예쁘게 정리할 필요 없어.</p>
+<textarea id="raw" placeholder="${past?'그때 그 일이 아직도...':'오늘은 정말...'}">${esc(draft.raw)}</textarea>
+<button class="btn" data-act="to2">다 적었어 · 다음으로</button>`;
+ if(step===2)return head+`
+<h1>까맣게 덮기</h1>
+<p class="sub">보기 싫은 부분을 손가락으로 쓱쓱 문질러 봐. 덮인 곳을 다시 문지르면 풀려.</p>
+<div class="paper" id="paper">${inked(draft.raw,draft.cov)}</div>
+<div class="bar"><div><i id="pg"></i></div><span id="pt"></span></div>
+<div class="two"><button class="btn gh" data-act="all">한 번에 덮기</button><button class="btn gh" data-act="none">모두 풀기</button></div>
+<button class="btn" data-act="to3">다 덮었어</button>`;
+ return head+`
+<h1>좋은 쪽으로 다시 쓰기</h1>
+<p class="sub">같은 하루를 좋은 생각으로 다시 적어 봐. 조금 지어내도 괜찮아.</p>
+<div class="lab">덮은 글</div><div class="ink">${inked(draft.raw,draft.cov)}</div>
+<button class="btn gh" data-act="guide">생각이 막힐 때 · 질문 가이드</button>
+<div class="guide" id="guide" hidden>${QS.map((x,i)=>`<p>${i+1}. ${x}</p>`).join('')}</div>
+<div class="lab">다시 쓴 ${past?'기억':'오늘'}</div>
+<textarea id="re" placeholder="${past?'지금의 나라면...':'오늘은 그래도...'}">${esc(draft.re)}</textarea>
+<div class="lab">오늘의 마무리 한 줄</div>
+<input type="text" id="end" placeholder="그럼에도 오늘 하루는..." value="${esc(draft.end)}">
+<div class="lab">다시 쓰고 난 기분 (안 골라도 돼)</div>
+<div class="moods">${MOODS.map((m,i)=>`<button data-mood="${i}" class="${draft.mood===i?'on':''}">${face(i)}${m}</button>`).join('')}</div>
+<button class="btn" data-act="save">오늘의 기록 저장하기</button>`}
+
+function rec(){
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+ const inMonth=entries.filter(e=>{const d=parse(e.date);return d.getFullYear()===y&&d.getMonth()===m});
+ const days=new Set(inMonth.map(e=>parse(e.date).getDate()));
+ const isCur=y===today.getFullYear()&&m===today.getMonth();
+ const span=isCur?today.getDate():(month>today?0:last);
+ const rate=span?Math.round([...days].filter(d=>d<=span).length/span*100):0;
+ let cells=['일','월','화','수','목','금','토'].map(w=>`<div class="w">${w}</div>`).join('')+'<div></div>'.repeat(first);
+ for(let d=1;d<=last;d++){const k=y+'-'+pad(m+1)+'-'+pad(d);cells+=`<button data-day="${k}" class="${days.has(d)?'has':''} ${isCur&&d===today.getDate()?'today':''} ${sel===k?'sel':''}">${d}</button>`}
+ let list=q?entries.filter(e=>(e.re+' '+e.end).includes(q)):sel?entries.filter(e=>e.date===sel):inMonth;
+ list=[...list].sort((a,b)=>b.ts-a.ts);
+ const hl=s=>q?esc(s).split(esc(q)).join('<mark>'+esc(q)+'</mark>'):esc(s);
+ return `
+<input type="search" id="q" placeholder="다시 쓴 글에서 찾기" value="${esc(q)}">
+${q?'':`<div class="mhead"><div class="m"><button data-mon="-1" aria-label="이전 달">‹</button>${m+1}월<button data-mon="1" aria-label="다음 달">›</button></div><div class="rate"><div><span style="all:unset">작성률</span><b>${rate}%</b></div><span><i style="width:${rate}%"></i></span></div></div>
+<div class="cal">${cells}</div>`}
+<div class="lab">${q?`'${esc(q)}' 찾은 기록 ${list.length}개`:sel?fmt(sel)+' 기록':(m+1)+'월 모아보기'}</div>
+${list.length?list.map(e=>`<button class="card" data-open="${e.id}"><div class="d">${fmt(e.date)}</div><div class="wd">${WD[parse(e.date).getDay()]}</div><p>${hl(e.re||e.end)}</p><span class="tag">${e.mode==='past'?'지난 기억':'오늘'}${e.mood!=null?' · '+MOODS[e.mood]:''}</span></button>`).join(''):`<div class="empty">${q?'찾는 글이 없어.':'아직 기록이 없어. 첫 번째 하루를 다시 써 볼까?'}</div>`}
+${hasSample()?'<p class="sample">지금 보이는 기록은 예시야. 설정에서 지울 수 있어.</p>':''}`}
+
+function detail(){
+ const e=entries.find(x=>x.id===openId);if(!e){view='rec';return rec()}
+ return `<div class="top"><button data-act="back">‹ 기록</button><span></span><span></span></div>
+<h1 style="font-size:26px">${fmt(e.date)} <span style="font-size:16px;color:var(--mut);font-weight:400">${WD[parse(e.date).getDay()]}</span></h1>
+<div class="lab">그날의 솔직한 마음</div><div class="ink">${showRaw?esc(e.raw):inked(e.raw,e.cov)}</div>
+<button class="btn gh" data-act="raw">${showRaw?'다시 덮기':'원문 다시 보기'}</button>
+<div class="lab">새로운 시선</div><div class="ink">${esc(e.re)||'<span style="color:var(--mut)">비어 있어</span>'}</div>
+<div class="lab">오늘의 마무리</div><div class="ink">${esc(e.end)||'<span style="color:var(--mut)">비어 있어</span>'}</div>
+${e.mood!=null?`<div class="lab">다시 쓰고 난 기분</div><div class="ink">${MOODS[e.mood]}</div>`:''}
+<button class="btn gh" data-act="del" style="margin-top:28px;color:#c0392b">${delArm?'한 번 더 누르면 지워져':'이 기록 지우기'}</button>`}
+
+function calm(){return `<div class="top"><button data-act="home">‹ 뒤로</button><span></span><span></span></div>
+<h1>천천히, 숨 한 번</h1><p class="sub">원 따라 커질 때 들이쉬고, 작아질 때 내쉬어 봐.</p>
+<div class="breath" id="br">들이쉬고</div>
+<h2>지금 여기로 돌아오기</h2>
+<div class="list">${['지금 보이는 것 5개','들리는 소리 4개','몸에 닿는 감촉 3개','맡을 수 있는 냄새 2개','입안의 맛 1개'].map(t=>`<div class="row" style="cursor:default">${esc(t)} 찾아보기</div>`).join('')}</div>
+<p class="sub" style="margin-top:20px">많이 힘든 날이 계속되면 믿을 만한 사람이나 전문가에게 꼭 이야기해 줘.</p>`}
+
+function settings(){const on=!!getPin();return `<h1>설정</h1>
+<div class="lab">잠금</div>
+<div class="list">${on?`<button class="row" data-act="pinchg"><span><b>PIN 바꾸기</b><small>지금 PIN을 넣고 새 PIN으로 바꿔</small></span>${chev}</button><button class="row" data-act="pinoff"><span><b>PIN 끄기</b></span>${chev}</button>`:`<button class="row" data-act="pinon"><span><b>PIN 잠금 켜기</b><small>앱을 열 때 4자리 숫자를 물어봐</small></span>${chev}</button>`}</div>
+<div class="lab">백업</div>
+<div class="list"><button class="row" data-act="file"><span><b>백업 파일로 저장</b><small>파일 앱이나 아이클라우드에 보관해 둬</small></span>${chev}</button>
+<button class="row" data-act="pick"><span><b>백업 파일 불러오기</b><small>저장해 둔 파일로 기록을 되살려</small></span>${chev}</button>
+<button class="row" data-act="copy"><span><b>백업 글자로 복사하기</b><small>메모장에 붙여 둬도 돼</small></span>${chev}</button>
+<button class="row" data-act="imp"><span><b>복사한 백업 붙여 넣기</b></span>${chev}</button></div>
+<input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden>
+<textarea id="impt" hidden placeholder="여기에 백업을 붙여 넣고 아래 버튼을 눌러" style="margin-top:10px;min-height:120px"></textarea>
+<button class="btn" id="impb" hidden data-act="impgo">불러오기</button>
+${hasSample()?`<div class="lab">예시</div><div class="list"><button class="row" data-act="clr"><span><b>예시 기록 지우기</b><small>내 기록만 남겨</small></span>${chev}</button></div>`:''}
+<p class="sample" style="margin-top:20px">기록은 이 폰 브라우저에만 저장돼. 가끔 백업 파일을 저장해 두자. PIN은 남이 몰래 보는 걸 막는 가림막이야.</p>`}
+
+function lock(){
+ const t={unlock:'PIN을 입력해 줘',set1:'새 PIN 4자리',set2:'한 번 더 입력해 줘',check:'지금 PIN을 입력해 줘'}[pinMode];
+ return `<div class="lock">${pinMode==='unlock'?'':'<div class="top" style="width:100%;position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:0;padding:0 22px"><button data-act="pincancel">취소</button><span></span><span></span></div>'}
+<svg width="30" height="30" viewBox="0 0 24 24" style="color:var(--pk2)" fill="currentColor"><circle cx="8.3" cy="8.3" r="4.6"/><circle cx="15.7" cy="8.3" r="4.6"/><circle cx="8.3" cy="15.7" r="4.6"/><circle cx="15.7" cy="15.7" r="4.6"/></svg>
+<h1>${pinMode==='unlock'?'다시, 오늘':t}</h1><p class="sub" style="margin:0">${pinMsg||(pinMode==='unlock'?t:'')}</p>
+<div class="pins" id="pins">${[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('')}</div>
+<div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<span></span><button data-k="0">0</button><button class="t" data-k="del">지우기</button></div>
+${pinMode==='unlock'?`<button class="link" data-act="forgot">${resetArm?'한 번 더 누르면 모든 기록이 지워지고 PIN이 꺼져':'PIN을 잊어버렸어'}</button>`:''}</div>`}
+
+async function pinDone(){
+ const v=pinBuf;pinBuf='';
+ const bad=m=>{pinMsg=m;render();const p=document.getElementById('pins');p&&p.classList.add('no')};
+ if(pinMode==='unlock'||pinMode==='check'){
+  if(await hash(v)!==getPin())return bad('PIN이 달라. 다시 해 봐');
+  pinMsg='';if(pinMode==='unlock'){locked=false;render();return}
+  if(pinAfter==='off'){setPin(null);locked=false;view='set';render();toast('PIN을 껐어');return}
+  pinMode='set1';render();return}
+ if(pinMode==='set1'){pinFirst=v;pinMode='set2';pinMsg='';render();return}
+ if(v!==pinFirst){pinMode='set1';return bad('두 번이 달랐어. 처음부터 다시')}
+ setPin(await hash(v));locked=false;pinMsg='';view='set';render();toast('PIN을 설정했어');
+}
+let pinAfter='';
+
+let br=null;
+function render(){
+ clearInterval(br);
+ if(locked){app.innerHTML=lock();return}
+ const tabbed=['home','rec','set'].includes(view);
+ app.innerHTML=({home,write,rec,detail,calm,set:settings})[view]()+(tabbed?tabs():'');
+ if(view==='write'&&step===2)initPaper();
+ if(view==='calm'){const b=document.getElementById('br');let on=false;const tick=()=>{on=!on;b.classList.toggle('in',on);b.textContent=on?'들이쉬고':'내쉬고'};tick();br=setInterval(tick,4500)}
+ if(view==='set'){const f=document.getElementById('fileIn');f.onchange=()=>{const file=f.files[0];if(!file)return;file.text().then(merge).catch(()=>toast('파일을 못 읽었어'));f.value=''}}
+ if(view==='rec'){const qi=document.getElementById('q');qi.oninput=()=>{q=qi.value.trim();const p=qi.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)}}
+}
+function keep(){const r=document.getElementById('raw'),re=document.getElementById('re'),en=document.getElementById('end');if(r)draft.raw=r.value;if(re)draft.re=re.value;if(en)draft.end=en.value}
+
+function initPaper(){
+ const p=document.getElementById('paper'),cov=new Set(draft.cov);
+ const total=[...draft.raw].filter(c=>c.trim()).length||1;
+ const upd=()=>{const n=[...cov].filter(i=>(draft.raw[i]||'').trim()).length;const r=Math.round(n/total*100);document.getElementById('pg').style.width=r+'%';document.getElementById('pt').textContent=r+'% 덮음';draft.cov=[...cov]};
+ let mode=null;
+ const hit=(x,y)=>{const el=document.elementFromPoint(x,y);if(!el||el.parentNode!==p)return;const i=[...p.children].indexOf(el);if(mode===null)mode=!cov.has(i);mode?cov.add(i):cov.delete(i);el.classList.toggle('c',mode);upd()};
+ p.onpointerdown=e=>{mode=null;p.setPointerCapture(e.pointerId);hit(e.clientX,e.clientY)};
+ p.onpointermove=e=>{if(e.buttons||e.pointerType==='touch')if(mode!==null||e.buttons)hit(e.clientX,e.clientY)};
+ p.onpointerup=p.onpointercancel=()=>{mode=null};
+ upd();
+}
+
+function merge(txt){try{const arr=JSON.parse(txt);if(!Array.isArray(arr))throw 0;const ids=new Set(entries.map(x=>x.id));let n=0;arr.forEach(x=>{if(x&&x.id&&x.date&&!ids.has(x.id)){entries.push(x);n++}});save();render();toast(n?`기록 ${n}개를 불러왔어`:'새로 불러올 기록이 없어')}catch(_){toast('백업 형식이 아니야')}}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ const d=t.dataset;
+ if(d.k){if(d.k==='del')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=d.k;pinMsg=pinMsg&&pinBuf.length?'':pinMsg;if(pinBuf.length===4){render();setTimeout(pinDone,120)}else render();return}
+ if(d.tab){view=d.tab;sel=null;render();scrollTo(0,0);return}
+ if(d.go){if(d.go==='calm'){view='calm'}else{draft={mode:d.go,raw:'',cov:[],re:'',end:'',mood:null};step=1;view='write'}render();scrollTo(0,0);return}
+ if(d.day){sel=sel===d.day?null:d.day;render();return}
+ if(d.mon){month=new Date(month.getFullYear(),month.getMonth()+ +d.mon,1);sel=null;render();return}
+ if(d.open){openId=d.open;showRaw=false;delArm=false;view='detail';render();scrollTo(0,0);return}
+ if(d.mood){keep();const i=+d.mood;draft.mood=draft.mood===i?null:i;render();return}
+ const a=d.act;if(!a)return;
+ if(a==='cancel'||a==='home'){view='home';render()}
+ else if(a==='prev'){keep();step--;render()}
+ else if(a==='to2'){keep();if(!draft.raw.trim()){toast('한 줄이라도 적어 봐');return}draft.cov=draft.cov.filter(i=>i<draft.raw.length);step=2;render();scrollTo(0,0)}
+ else if(a==='all'||a==='none'){draft.cov=a==='all'?[...draft.raw].map((_,i)=>i):[];render()}
+ else if(a==='to3'){step=3;render();scrollTo(0,0)}
+ else if(a==='guide'){const g=document.getElementById('guide');g.hidden=!g.hidden}
+ else if(a==='save'){keep();entries.push({id:'e'+Date.now(),date:ymd(new Date()),ts:Date.now(),...draft});save();view='rec';month=new Date(today.getFullYear(),today.getMonth(),1);sel=null;render();scrollTo(0,0);toast('오늘의 기록을 저장했어')}
+ else if(a==='back'){view='rec';render()}
+ else if(a==='raw'){showRaw=!showRaw;render()}
+ else if(a==='del'){if(!delArm){delArm=true;render();return}entries=entries.filter(x=>x.id!==openId);save();view='rec';render();toast('지웠어')}
+ else if(a==='copy'){navigator.clipboard.writeText(JSON.stringify(entries)).then(()=>toast('백업을 복사했어'),()=>toast('복사가 안 됐어'))}
+ else if(a==='imp'){document.getElementById('impt').hidden=false;document.getElementById('impb').hidden=false}
+ else if(a==='impgo'){merge(document.getElementById('impt').value)}
+ else if(a==='file'){if(DEMO){toast('미리보기에선 파일 저장이 막혀 있어. 복사하기를 써 줘');return}const b=new Blob([JSON.stringify(entries)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download='다시오늘-백업-'+ymd(new Date())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+ else if(a==='pick'){document.getElementById('fileIn').click()}
+ else if(a==='pinon'){pinMode='set1';pinBuf='';pinMsg='';locked=true;render()}
+ else if(a==='pinchg'||a==='pinoff'){pinMode='check';pinAfter=a==='pinoff'?'off':'chg';pinBuf='';pinMsg='';locked=true;render()}
+ else if(a==='pincancel'){locked=false;pinBuf='';pinMsg='';render()}
+ else if(a==='forgot'){if(!resetArm){resetArm=true;render();return}entries=[];save();setPin(null);locked=false;resetArm=false;view='home';render();toast('처음부터 다시 시작해')}
+ else if(a==='clr'){entries=entries.filter(x=>!x.sample);save();render();toast('예시를 지웠어')}
+});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&getPin()&&!locked){locked=true;pinMode='unlock';pinBuf='';pinMsg='';resetArm=false;render()}});
+/* 홈 화면 아이콘: 흰 바탕에 연두 클로버 */
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,180,180);x.fillStyle='#8fcf86';[[66,66],[114,66],[66,114],[114,114]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,30,0,7);x.fill()});x.strokeStyle='#8fcf86';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(90,90);x.quadraticCurveTo(104,128,134,160);x.stroke();const u=c.toDataURL('image/png');['apple-touch-icon','icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.href=u;document.head.appendChild(l)})}catch(_){}
+render();
+}
+</script>
+</body>
+</html>
